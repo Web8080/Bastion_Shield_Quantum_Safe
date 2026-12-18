@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bastion Shield Quantum Safe</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">B</div>
+    <div>
+      <h1>Bastion Shield Quantum Safe</h1>
+      <p>Cryptographic visibility, risk and migration for the NCSC and NSA CNSA 2.0 timelines</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <label>CRQC assumption
+      <select id="crqc">
+        <option value="2030">2030 (aggressive)</option>
+        <option value="2033">2033</option>
+        <option value="2035" selected>2035 (NCSC / NIST)</option>
+        <option value="2040">2040 (relaxed)</option>
+      </select>
+    </label>
+    <a class="btn" href="/api/cbom">Export CBOM</a>
+    <button class="btn ghost" id="reset">Reset demo</button>
+  </div>
+</header>
+
+<nav id="tabs">
+  <button data-view="overview" class="active">Overview</button>
+  <button data-view="inventory">Inventory</button>
+  <button data-view="scanner">Discovery scanner</button>
+  <button data-view="plan">Migration plan</button>
+  <button data-view="dependencies">Dependencies</button>
+  <button data-view="agility">Crypto agility</button>
+  <button data-view="lab">Hybrid lab</button>
+  <button data-view="audit">Audit trail</button>
+</nav>
+
+<main>
+  <p class="notice">Demo organisation data is fictional. Timelines: UK NCSC discovery by 2028, highest-priority migration by 1 Jan 2031, complete by 2035. NSA CNSA 2.0 requires ML-KEM-1024 and ML-DSA-87 for National Security Systems. Hybrid ML-KEM and ML-DSA deployment also protects against classical cryptanalysis of either half.</p>
+
+  <section id="view-overview" class="view active">
+    <div class="cards" id="kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h2>Top migration priorities</h2><div id="top-priorities"></div></div>
+      <div class="panel"><h2>Exposure by algorithm</h2><div id="by-algorithm"></div>
+        <h2 style="margin-top:22px">Migration status</h2><div id="by-status"></div></div>
+    </div>
+    <div class="panel"><h2>Regulatory timeline</h2><div id="timelines"></div></div>
+  </section>
+
+  <section id="view-inventory" class="view">
+    <div class="panel">
+      <div class="row-between"><h2>Cryptographic inventory</h2>
+        <div class="filters">
+          <input id="search" type="search" placeholder="Search assets, owners, vendors">
+          <select id="band-filter"><option value="">All risk bands</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>minimal</option></select>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="assets-table">
+        <thead><tr><th>Score</th><th>Asset</th><th>Algorithm</th><th>Quantum status</th><th>Exposure</th><th>Shelf life</th><th>Mosca</th><th>Replacement</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+    <div class="panel"><h2>Add asset</h2>
+      <form id="add-asset" class="form-grid">
+        <input name="name" required placeholder="Asset name">
+        <input name="system" placeholder="System">
+        <select name="algorithm" id="algorithm-select"></select>
+        <input name="protocol" placeholder="Protocol (TLS, IKEv2, X.509)">
+        <select name="criticality"><option>critical</option><option selected>high</option><option>medium</option><option>low</option></select>
+        <select name="exposure"><option>internet</option><option>partner</option><option selected>internal</option><option>isolated</option></select>
+        <label>Shelf life years <input name="shelf_life_years" type="number" value="10" min="0" max="50"></label>
+        <label>Migration years <input name="migration_years" type="number" value="2" min="0" max="10" step="0.5"></label>
+        <input name="owner" placeholder="Owner">
+        <input name="vendor" placeholder="Vendor">
+        <input name="depends_on" placeholder="Depends on (asset name)">
+        <label class="check"><input name="harvest_now_decrypt_later" type="checkbox" value="1"> Harvest now, decrypt later exposure</label>
+        <button class="btn" type="submit">Add to inventory</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-scanner" class="view">
+    <div class="panel"><h2>Scan code and configuration</h2>
+      <p class="muted">Paste code or config, or scan a local directory on this machine. Findings map to algorithms, quantum status and replacements. Importing creates discovered inventory assets.</p>
+      <textarea id="scan-text" rows="9" placeholder="Paste code or config here, for example an nginx TLS block, a Node crypto snippet, or a Java KeyPairGenerator call"></textarea>
+      <div class="row">
+        <button class="btn" id="scan-paste">Scan pasted text</button>
+        <input id="scan-path" placeholder="Local directory path, for example /home/you/project">
+        <button class="btn ghost" id="scan-dir">Scan directory</button>
+        <button class="btn ghost" id="scan-sample">Load sample</button>
+      </div>
+      <p id="scan-summary" class="muted"></p>
+      <div id="scan-results"></div>
+      <button class="btn" id="scan-import" hidden>Import vulnerable findings to inventory</button>
+    </div>
+  </section>
+
+  <section id="view-plan" class="view"><div id="plan-waves"></div></section>
+
+  <section id="view-dependencies" class="view">
+    <div class="panel"><h2>Dependency blockers</h2>
+      <p class="muted">Assets other systems depend on. Migrate blockers first or everything behind them stalls. This is where PKI and HSM programmes usually hide.</p>
+      <div id="blockers"></div>
+    </div>
+    <div class="panel"><h2>Dependency map</h2><div id="dep-edges"></div></div>
+  </section>
+
+  <section id="view-agility" class="view">
+    <div class="panel"><h2>Cryptographic agility policies</h2>
+      <p class="muted">Policy is the control plane. Toggle a policy and the change is written to the tamper-evident audit trail. In production these policies push to TLS terminators, PKI profiles and CI gates.</p>
+      <div id="policies"></div>
+    </div>
+    <div class="panel"><h2>Algorithm registry</h2><div class="table-wrap"><table id="algorithms-table">
+      <thead><tr><th>Algorithm</th><th>Family</th><th>Standard</th><th>Quantum status</th><th>CNSA 2.0</th><th>NCSC</th><th>Replacement / note</th></tr></thead>
+      <tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="view-lab" class="view">
+    <div class="panel"><h2>Hybrid key establishment lab</h2>
+      <p class="muted">Runs a real X25519 exchange and a real ML-KEM-768 encapsulation (FIPS 203) through a hybrid combiner live on the server, the pattern behind X25519MLKEM768 in TLS 1.3.</p>
+      <button class="btn" id="run-lab">Run hybrid exchange</button>
+      <pre id="lab-output">Press run.</pre>
+    </div>
+    <div class="panel"><h2>ML-DSA signature lab</h2>
+      <p class="muted">Real ML-DSA-65 (FIPS 204) key generation, signing and verification, with tamper checks. Type a message and sign it.</p>
+      <div class="row"><input id="dsa-message" value="Bastion Shield Quantum Safe migration approved">
+      <button class="btn" id="run-dsa">Sign and verify</button></div>
+      <pre id="dsa-output">Press sign and verify.</pre>
+    </div>
+  </section>
+
+  <section id="view-audit" class="view">
+    <div class="panel"><h2>Tamper-evident audit trail</h2>
+      <p id="audit-verification" class="muted"></p>
+      <div class="table-wrap"><table id="audit-table">
+        <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Hash</th></tr></thead>
+        <tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+<footer>Bastion Shield Technologies. Local demo build. Not a substitute for NCSC or NSA guidance.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
