@@ -1,3 +1,4 @@
+/* Author: Victor Ibhafidon in collaboration with Muse */
 "use strict";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -175,6 +176,20 @@ $("#run-dsa").addEventListener("click", async () => {
   $("#dsa-output").textContent = "Signing...";
   const r = await post("/api/lab/mldsa", {message: $("#dsa-message").value});
   $("#dsa-output").textContent = JSON.stringify(r, null, 2);
+});
+
+$("#scan-tls").addEventListener("click", async () => {
+  $("#tls-output").textContent = "Connecting...";
+  try {
+    const r = await post("/api/scan/tls", {host: $("#tls-host").value});
+    $("#tls-output").textContent = JSON.stringify(r, null, 2);
+  } catch (e) { $("#tls-output").textContent = "Scan failed: " + e.message; }
+});
+$("#vendor-letters").addEventListener("click", async () => {
+  const r = await api("/api/vendor-letters");
+  const el = $("#letters-output");
+  el.hidden = false;
+  el.textContent = r.letters.map((l) => `=== ${l.vendor} (${l.systems} systems) ===\n${l.letter}`).join("\n\n");
 });
 
 async function loadAudit() {

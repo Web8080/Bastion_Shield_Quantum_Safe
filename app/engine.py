@@ -1,3 +1,4 @@
+# Author: Victor Ibhafidon in collaboration with Muse
 """Core domain engine for Bastion Shield Quantum Safe.
 
 Pure standard library. Contains the algorithm registry, quantum risk

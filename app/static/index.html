@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Author: Victor Ibhafidon in collaboration with Muse -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -98,6 +99,22 @@
       <p id="scan-summary" class="muted"></p>
       <div id="scan-results"></div>
       <button class="btn" id="scan-import" hidden>Import vulnerable findings to inventory</button>
+    </div>
+    <div class="panel"><h2>Live TLS endpoint discovery</h2>
+      <p class="muted">Connect to a real TLS endpoint and inventory its protocol, cipher, certificate algorithms and expiry.</p>
+      <div class="row"><input id="tls-host" placeholder="Hostname, for example example.com">
+      <button class="btn" id="scan-tls">Scan TLS endpoint</button></div>
+      <pre id="tls-output">Enter a hostname.</pre>
+    </div>
+    <div class="panel"><h2>Evidence and remediation exports</h2>
+      <p class="muted">Board report for NCSC 2028 evidence, remediation tickets for Jira or ServiceNow, and vendor dependency letters generated from the inventory.</p>
+      <div class="row">
+        <a class="btn" href="/api/report/board">Board report</a>
+        <a class="btn ghost" href="/api/tickets?system=jira">Jira tickets</a>
+        <a class="btn ghost" href="/api/tickets?system=servicenow">ServiceNow tickets</a>
+        <button class="btn ghost" id="vendor-letters">Vendor letters</button>
+      </div>
+      <pre id="letters-output" hidden></pre>
     </div>
   </section>
 

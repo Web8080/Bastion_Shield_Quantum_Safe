@@ -1,0 +1,15 @@
+# Author: Victor Ibhafidon in collaboration with Muse
+services:
+  bastion-shield-quantum-safe:
+    build: .
+    ports:
+      - "8790:8790"
+    environment:
+      BQS_REQUIRE_AUTH: "1"
+      BQS_ADMIN_EMAIL: "${BQS_ADMIN_EMAIL:-admin@localhost}"
+      BQS_ADMIN_PASSWORD: "${BQS_ADMIN_PASSWORD:?set a strong admin password}"
+      BQS_AUDIT_KEY: "${BQS_AUDIT_KEY:?set a long random audit key}"
+    volumes:
+      - bqs-data:/app/data
+volumes:
+  bqs-data:

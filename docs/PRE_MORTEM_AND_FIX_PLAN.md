@@ -1,3 +1,5 @@
+<!-- Author: Victor Ibhafidon in collaboration with Muse -->
+
 # Bastion Shield Quantum Safe: pre-mortem and fix plan
 
 Date: 18 December 2026. Status: approved by Victor Ibhafidon, 18 December 2026.

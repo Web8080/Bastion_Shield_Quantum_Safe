@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Victor Ibhafidon in collaboration with Muse
 """Bastion Shield Quantum Safe - post-quantum cryptography transition platform.
 
 Visibility, risk, dependencies and migration execution for the NCSC and
@@ -22,6 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import auth  # noqa: E402
+import connectors  # noqa: E402
 import engine  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +89,7 @@ def init_db() -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, source TEXT,
             files_scanned INTEGER, findings INTEGER);
         """)
+        auth.init_auth(conn)
         if conn.execute("SELECT COUNT(*) FROM assets").fetchone()[0] == 0:
             now = datetime.now(timezone.utc).isoformat()
             for row in SEED_ASSETS:
@@ -211,8 +215,66 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/cbom":
                     return self.send_json(engine.cbom(assets(conn), "Demo organisation (fictional)"),
                                           download="cbom.cyclonedx.json")
+                if path == "/api/report/board":
+                    org = qs.get("org", ["Demo organisation (fictional)"])[0]
+                    report = connectors.board_report(
+                        org, engine.posture(assets(conn), crqc), migration_plan(conn, crqc))
+                    body = ("<!-- Author: Victor Ibhafidon in collaboration with Muse -->\n\n"
+                            + report).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                    self.send_header("Content-Disposition",
+                                     'attachment; filename="pqc-board-report.md"')
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if path == "/api/tickets":
+                    system = qs.get("system", ["jira"])[0]
+                    scored = [{**a, "risk": engine.score_asset(a, crqc)} for a in assets(conn)]
+                    return self.send_json(
+                        {"system": system,
+                         "tickets": connectors.remediation_tickets(scored, system)},
+                        download=f"remediation-tickets-{system}.json")
+                if path == "/api/vendor-letters":
+                    scored = [{**a, "risk": engine.score_asset(a, crqc)} for a in assets(conn)]
+                    return self.send_json({"letters": connectors.vendor_letters(scored)})
+                if path == "/api/auth/me":
+                    token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+                    return self.send_json({"user": auth.user_for_token(conn, token),
+                                           "auth_required": os.environ.get("BQS_REQUIRE_AUTH") == "1"})
                 if path == "/api/lab/hybrid":
                     return self.send_json(engine.hybrid_lab())
+                if path == "/api/auth/login":
+                    token = auth.login(conn, str(body.get("email", "")),
+                                       str(body.get("password", "")))
+                    if not token:
+                        return self.send_json({"error": "Invalid credentials"}, 401)
+                    audit(conn, str(body.get("email", "")), "auth.login", "Local account login")
+                    return self.send_json({"token": token})
+                if path == "/api/scan/tls":
+                    result = connectors.scan_tls(str(body.get("host", "")),
+                                                 int(body.get("port", 443)),
+                                                 verify=bool(body.get("verify", True)))
+                    audit(conn, "user", "scan.tls",
+                          f"{result['host']}:{result['port']} {result['tls_version']} "
+                          f"{result['certificate_algorithms']}")
+                    return self.send_json(result)
+                if path in ("/api/import/cbom", "/api/import/csv"):
+                    imported = (connectors.parse_cbom(body.get("document", {}))
+                                if path.endswith("cbom")
+                                else connectors.parse_csv_inventory(str(body.get("text", ""))))
+                    now = datetime.now(timezone.utc).isoformat()
+                    fields = ["name", "system", "algorithm", "protocol", "protocol_version",
+                              "criticality", "exposure", "shelf_life_years", "migration_years",
+                              "harvest_now_decrypt_later", "status", "owner", "vendor", "depends_on"]
+                    for item in imported:
+                        conn.execute(
+                            f"INSERT INTO assets ({','.join(fields)},created_at,updated_at)"
+                            f" VALUES ({','.join('?' * len(fields))},?,?)",
+                            (*[item.get(f, "") for f in fields], now, now))
+                    audit(conn, "user", "import", f"{path}: {len(imported)} assets")
+                    return self.send_json({"created": len(imported)})
                 if path == "/api/lab/mldsa":
                     return self.send_json(engine.mldsa_lab())
             return self.send_json({"error": "Not found"}, 404)
@@ -290,6 +352,36 @@ class Handler(BaseHTTPRequestHandler):
                                  (new_value, datetime.now(timezone.utc).isoformat(), policy_id))
                     audit(conn, "user", "policy.toggle", f"{row[1]} -> {'on' if new_value else 'off'}")
                     return self.send_json({"ok": True, "enabled": bool(new_value)})
+                if path == "/api/auth/login":
+                    token = auth.login(conn, str(body.get("email", "")),
+                                       str(body.get("password", "")))
+                    if not token:
+                        return self.send_json({"error": "Invalid credentials"}, 401)
+                    audit(conn, str(body.get("email", "")), "auth.login", "Local account login")
+                    return self.send_json({"token": token})
+                if path == "/api/scan/tls":
+                    result = connectors.scan_tls(str(body.get("host", "")),
+                                                 int(body.get("port", 443)),
+                                                 verify=bool(body.get("verify", True)))
+                    audit(conn, "user", "scan.tls",
+                          f"{result['host']}:{result['port']} {result['tls_version']} "
+                          f"{result['certificate_algorithms']}")
+                    return self.send_json(result)
+                if path in ("/api/import/cbom", "/api/import/csv"):
+                    imported = (connectors.parse_cbom(body.get("document", {}))
+                                if path.endswith("cbom")
+                                else connectors.parse_csv_inventory(str(body.get("text", ""))))
+                    now = datetime.now(timezone.utc).isoformat()
+                    fields = ["name", "system", "algorithm", "protocol", "protocol_version",
+                              "criticality", "exposure", "shelf_life_years", "migration_years",
+                              "harvest_now_decrypt_later", "status", "owner", "vendor", "depends_on"]
+                    for item in imported:
+                        conn.execute(
+                            f"INSERT INTO assets ({','.join(fields)},created_at,updated_at)"
+                            f" VALUES ({','.join('?' * len(fields))},?,?)",
+                            (*[item.get(f, "") for f in fields], now, now))
+                    audit(conn, "user", "import", f"{path}: {len(imported)} assets")
+                    return self.send_json({"created": len(imported)})
                 if path == "/api/lab/mldsa":
                     return self.send_json(engine.mldsa_lab(
                         str(body.get("message") or "Bastion Shield Quantum Safe")[:500]))

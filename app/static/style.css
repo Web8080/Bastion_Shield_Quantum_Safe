@@ -1,3 +1,4 @@
+/* Author: Victor Ibhafidon in collaboration with Muse */
 :root{--bg:#0b1220;--panel:#111a2e;--panel2:#16223c;--text:#e8eef8;--muted:#93a4bf;--line:#243355;
 --accent:#2dd4bf;--accent2:#38bdf8;--critical:#f87171;--high:#fb923c;--medium:#facc15;--low:#4ade80;--minimal:#64748b}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}

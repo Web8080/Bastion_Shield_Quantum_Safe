@@ -1,3 +1,5 @@
+<!-- Author: Victor Ibhafidon in collaboration with Muse -->
+
 # Bastion Shield Quantum Safe
 
 ![Bastion Shield Quantum Safe dashboard](docs/dashboard.png)
@@ -77,8 +79,22 @@ Options: `python3 app/server.py --port 9000 --host 127.0.0.1`
   verify here and ours verify there.
 - **Audit trail**: every change written to an HMAC-linked, tamper-evident
   chain, verified on the page.
-- **CBOM export**: CycloneDX 1.6 style Cryptographic Bill of Materials
-  download from the header.
+- **CBOM export and import**: CycloneDX 1.6 style Cryptographic Bill of
+  Materials download, plus import from incumbent platforms and CSV
+  inventory import, so the product sits above existing tools.
+- **Live TLS discovery**: connect to a real endpoint and inventory its
+  protocol, cipher, certificate algorithms and expiry.
+- **Evidence and remediation**: NCSC board report download, Jira and
+  ServiceNow remediation ticket payloads, vendor dependency letters.
+- **Accounts and RBAC**: local users with hashed passwords, sessions and
+  viewer, analyst and admin roles. Set `BQS_REQUIRE_AUTH=1` outside
+  localhost. OIDC and SAML SSO plug into the same role model.
+- **CI policy gate**: `python3 app/cli.py gate ./src` fails the build on
+  new quantum-vulnerable cryptography.
+- **Docker deployment**: `docker compose up --build` with secrets from
+  `.env`, healthcheck and non-root user. See
+  `docs/DEPLOYMENT_AND_READINESS.md` for the honest 90% checklist and
+  remaining 10%.
 
 ## Risk model
 

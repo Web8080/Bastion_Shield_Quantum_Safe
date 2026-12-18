@@ -1,3 +1,4 @@
+# Author: Victor Ibhafidon in collaboration with Muse
 """Real ML-KEM (FIPS 203) and ML-DSA (FIPS 204), pure Python, no dependencies.
 
 Implemented from the FIPS specifications and verified for interoperability
